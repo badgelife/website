@@ -194,7 +194,7 @@ python flash.py --monitor
 ## Links
 
 - [Badge help and updates](https://badge.life/badge)
-- Badge Firmware Source (After con)
+- [Starter Badge Firmware](https://github.com/bigtarobadges/BadgelifeVillageBadge2026)
 - [PlatformIO Core installation](https://docs.platformio.org/en/latest/core/installation/index.html)
 
 ## Developer
