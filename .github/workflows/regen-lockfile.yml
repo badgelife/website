@@ -1,0 +1,46 @@
+# Regenerates Gemfile.lock on a GitHub runner, so nobody needs Ruby installed locally.
+# Run it from the Actions tab -> "Regenerate Gemfile.lock" -> Run workflow.
+# When it finishes, download the "Gemfile.lock" artifact from the run page,
+# unzip it, replace Gemfile.lock in the repo root, and commit. -RXP/Claude 12/12/26
+#
+# Run this again whenever you change the Gemfile or bump ruby-version in jekyll.yml.
+# Keep ruby-version here in sync with jekyll.yml.
+name: Regenerate Gemfile.lock
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regen:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4' # keep in sync with jekyll.yml
+          bundler: latest
+          bundler-cache: false
+      - name: Generate a fresh lockfile
+        # Start from scratch so nothing from the old macOS / Bundler 1.17 lockfile carries over.
+        # Linux is for GitHub Actions; the darwin platforms let it also work on Macs (Intel + Apple Silicon).
+        run: |
+          rm -f Gemfile.lock
+          bundle lock --add-platform x86_64-linux x86_64-darwin arm64-darwin
+          cat Gemfile.lock
+      - name: Test build with the new lockfile
+        # Proves the lockfile actually builds the site before you commit it.
+        run: |
+          bundle install --jobs 4 --retry 3
+          bundle exec jekyll build
+        env:
+          JEKYLL_ENV: production
+      - name: Upload Gemfile.lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gemfile.lock
+          path: Gemfile.lock

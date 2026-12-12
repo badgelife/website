@@ -1,0 +1,8 @@
+# Opens a PR when a GitHub Action used in .github/workflows gets a new version
+# (e.g. actions/checkout v4 -> v5), so deprecations get fixed before they break the build.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
