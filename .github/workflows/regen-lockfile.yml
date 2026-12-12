@@ -40,7 +40,7 @@ jobs:
         env:
           JEKYLL_ENV: production
       - name: Upload Gemfile.lock
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Gemfile.lock
           path: Gemfile.lock
