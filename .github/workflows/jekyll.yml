@@ -29,7 +29,8 @@ concurrency:
 jobs:
   # Build job
   build:
-    runs-on: ubuntu-latest
+    #runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # pinned so a runner image change (ubuntu-latest is now 26.04) can't break the build
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,11 +38,20 @@ jobs:
         #uses: ruby/setup-ruby@8575951200e472d5f2d95c625da0c7bec8217c42 # v1.161.0
         uses: ruby/setup-ruby@v1 #previous commit hash didn't support ubuntu-latest and 24.04 -RXP
         with:
-          ruby-version: '3.1.4' # Not needed with a .ruby-version file
-          #ruby-version: '3.3' #recommended with ubuntu-latest change, assuming gem supports it -RXP
+          #ruby-version: '3.1.4' # Not needed with a .ruby-version file
+          #  12/8/26: broke again - exact patch 3.1.4 is gone on ubuntu-26.04 (only latest patch per series is built, 404). 3.1 is also EOL.
+          ruby-version: '3.3' # series only (no patch) so setup-ruby always grabs the newest 3.3.x
+                               #recommended with ubuntu-latest change, assuming gem supports it -RXP
                                #update: broke the action (exit code 1) bc of lock file mismatch; reverting to 3.1.4
-          bundler-cache: true # runs 'bundle install' and caches installed gems automatically
-          cache-version: 0 # Increment this number if you need to re-download cached gems
+                               #update 12/8/26: lock mismatch fixed by the "Install gems" step below (adds linux platform), so 3.3 is OK now
+          bundler-cache: false # was true (runs 'bundle install' and caches gems automatically); off so we can add the linux platform before installing
+          #cache-version: 0 # Increment this number if you need to re-download cached gems (only used when bundler-cache is true)
+      - name: Install gems
+        # Gemfile.lock was generated on macOS (only the darwin sass-embedded gem is locked),
+        # so Linux runners can fail to resolve it. Add the Linux platform before installing.
+        run: |
+          bundle lock --add-platform x86_64-linux
+          bundle install --jobs 4 --retry 3
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v5
@@ -67,7 +77,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest #ubuntu-22.04 would fix issue if ubuntu-latest (24.04 now) isn't supported. notes below. trying latest first. -RXP
+    #runs-on: ubuntu-latest #ubuntu-22.04 would fix issue if ubuntu-latest (24.04 now) isn't supported. notes below. trying latest first. -RXP
+    runs-on: ubuntu-24.04 # pinned to match the build job
     needs: build
     steps:
       - name: Deploy to GitHub Pages

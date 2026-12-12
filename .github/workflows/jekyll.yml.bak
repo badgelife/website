@@ -1,0 +1,81 @@
+# This workflow uses actions that are not certified by GitHub.
+# They are provided by a third-party and are governed by
+# separate terms of service, privacy policy, and support
+# documentation.
+
+# Sample workflow for building and deploying a Jekyll site to GitHub Pages
+name: Deploy Jekyll site to Pages
+
+on:
+  # Runs on pushes targeting the default branch
+  push:
+    branches: ["main"]
+
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
+# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  # Build job
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Ruby
+        #uses: ruby/setup-ruby@8575951200e472d5f2d95c625da0c7bec8217c42 # v1.161.0
+        uses: ruby/setup-ruby@v1 #previous commit hash didn't support ubuntu-latest and 24.04 -RXP
+        with:
+          ruby-version: '3.1.4' # Not needed with a .ruby-version file
+          #ruby-version: '3.3' #recommended with ubuntu-latest change, assuming gem supports it -RXP
+                               #update: broke the action (exit code 1) bc of lock file mismatch; reverting to 3.1.4
+          bundler-cache: true # runs 'bundle install' and caches installed gems automatically
+          cache-version: 0 # Increment this number if you need to re-download cached gems
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Build with Jekyll
+        # Outputs to the './_site' directory by default
+        run: bundle exec jekyll build --baseurl "${{ steps.pages.outputs.base_path }}" 2>&1 | tee build.log
+        env:
+          JEKYLL_ENV: production
+      - name: Fail on destination conflicts (duplicate redirects / permalinks)
+        # Jekyll only *warns* when two files resolve to the same URL, so it would
+        # otherwise deploy a nondeterministic redirect. Turn that warning into an error.
+        run: |
+          if grep -q "Conflict:" build.log; then
+            echo "::error::Jekyll reported a destination conflict — two files resolve to the same URL (e.g. a duplicate redirect_from or permalink). Fix the collision before deploying."
+            exit 1
+          fi
+      - name: Upload artifact
+        # Automatically uploads an artifact from the './_site' directory by default
+        uses: actions/upload-pages-artifact@v3
+
+  # Deployment job
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest #ubuntu-22.04 would fix issue if ubuntu-latest (24.04 now) isn't supported. notes below. trying latest first. -RXP
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+#7/14/25 Deployment Issue: https://github.com/badgelife/website/actions/runs/15781622885
+#ruby/setup-ruby looked at the runner image to decide whether it could download a pre-built Ruby.
+#When GitHub switched ubuntu-latest to Ubuntu 24.04 a few weeks ago, an older, pinned copy of the action no longer recognised the new image. It treated the job as “self-hosted” and stopped, telling you to build Ruby yourself – exactly the message you see in the log.
+#The maintainers have already added 24.04 support, but only the current ruby/setup-ruby@v1 tag (or any newer SHA) contains the fix. A patch for another project shows that simply replacing the hard-pinned commit with @v1 restores the workflow redmine.org
+#The README for the action now lists ubuntu-24.04 as a supported runner and recommends always using the floating @v1 tag instead of a commit hash GitHub
