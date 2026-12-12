@@ -20,8 +20,9 @@ An empty line must have two spaces in it to be considered a "line", like the one
 
 You can also **bold** and _italicize_, or _**both**_!  Markdown is still HTML, so you can add some 
 
-For a [link](#), put the display text first, surrounded by (), followed by the URL next to it, surrounded by [].  
-For example, `[Go to Google](https://www.google.com)` Easy!
+For a [link](#), put the display text first, surrounded by [], followed by the URL next to it, surrounded by ().  
+For example, `[Go to Google](https://www.google.com)` results in: [Go to Google](https://www.google.com) Easy!
+(Must be viewed at https://badge.life/best_practices/best_practices/color_pcbs.html to render the links normally.)
 
 You can make a `code block` by surrounding some text with ` on either side.  
 
