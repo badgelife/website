@@ -92,7 +92,7 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
 #7/14/25 Deployment Issue: https://github.com/badgelife/website/actions/runs/15781622885
 #ruby/setup-ruby looked at the runner image to decide whether it could download a pre-built Ruby.
